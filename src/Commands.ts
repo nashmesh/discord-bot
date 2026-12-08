@@ -11,14 +11,17 @@ import MqttCommand from "@/commands/message/MqttCommand";
 // import AnalyticsCommand from "@/commands/AnalyticsCommand";
 // import MallaCommand from "@commands/malla/MallaCommand";
 // import PositionCommand from "@commands/PositionCommand";
-import FlagCommand from "@commands/FlagCommand";
-import LinksCommand from "@commands/LinksCommand";
+import FlagCommand from "@/commands/FlagCommand";
+import LinksCommand from "@/commands/LinksCommand";
+import SuggestCommand from "@/commands/SuggestCommand";
 
 export type CommandType = {
   name: string;
   description: string;
   class: Command;
   options: OptionType[];
+  availableInGuild?: (guildId: string | null) => boolean;
+  auditUsage?: boolean;
 };
 
 export type CommandMessageType = {
@@ -168,16 +171,28 @@ export const commands: CommandType[] = [
         autocomplete: true,
       },
     ],
-  }
+  },
+  {
+    name: "suggest",
+    description: "Request a private NashMesh suggestion form",
+    class: new SuggestCommand,
+    availableInGuild: (guildId) => Boolean(guildId && guildId === process.env.SUGGEST_GUILD_ID),
+    auditUsage: false,
+    options: [
+      { name: "invite", type: ApplicationCommandOptionType.Subcommand, description: "Get your private invite link" },
+      { name: "status", type: ApplicationCommandOptionType.Subcommand, description: "Check the suggestions you submitted" },
+    ],
+  },
 ];
 
-export function findClassForCommand(name: string): Command | null
-{
-    for (let command of commands) {
-        if (command.name == name) {
-            return command.class;
-        }
-    }
+export function commandsForGuild(guildId: string | null): CommandType[] {
+  return commands.filter(command => !command.availableInGuild || command.availableInGuild(guildId));
+}
 
-    return null;
+export function findCommand(name: string, guildId: string | null): CommandType | undefined {
+  return commandsForGuild(guildId).find(command => command.name === name);
+}
+
+export function findClassForCommand(name: string, guildId: string | null): Command | null {
+  return findCommand(name, guildId)?.class ?? null;
 }

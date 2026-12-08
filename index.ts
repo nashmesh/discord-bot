@@ -26,7 +26,7 @@ import meshDB from "./src/MeshDB";
 import coreScope from "./src/CoreScope";
 import config from "./src/Config";
 import logger, { CommandLogEntry } from "./src/Logger";
-import { CommandMessageType, CommandType, commands, messageCommands } from "./src/Commands";
+import { CommandMessageType, CommandType, commands, commandsForGuild, findCommand, messageCommands } from "./src/Commands";
 import { Platform as MqttPlatform } from "./src/mqtt/Platform";
 import { Platform as MessagePlatform } from "./src/processor/Platform";
 import LinkCommandMessage from "./src/commands/message/LinkCommandMessage";
@@ -102,36 +102,30 @@ const rest = new REST({ version: "10" }).setToken(config.content.discord.token);
   try {
     logger.info("Started refreshing application (/) commands.");
 
+    const help: CommandType = {
+      name: "help",
+      description: "View a help guide for a command",
+      class: new HelpCommand,
+      options: [],
+    };
+    commands.push(help);
     config.getGuilds().forEach(async (guildConfig) => {
       try {
-        // Add help command once all commands are loaded into memory
-        commands.push({
-            name: "help",
-            description: "View a help guide for a command",
-            class: new HelpCommand,
-            options: [
-              {
-                name: "command",
-                type: ApplicationCommandOptionType.String,
-                description: "The command to lookup",
-                required: false,
-                choices: commands.map((value) => {
-                  return {
-                    name: value.name,
-                    value: value.name
-                  }
-                })
-              },
-            ],
-        });
-
+        const guildCommands = commandsForGuild(guildConfig.guildId).filter(command => command !== help);
+        const guildHelp: CommandType = {
+          ...help,
+          options: [{
+            name: "command",
+            type: ApplicationCommandOptionType.String,
+            description: "The command to lookup",
+            required: false,
+            choices: guildCommands.map(({ name }) => ({ name, value: name })),
+          }],
+        };
         await rest.put(
           Routes.applicationGuildCommands(config.content.discord.clientId, guildConfig.guildId),
-          {
-            body: commands,
-          },
+          { body: [...guildCommands, guildHelp].map(({ name, description, options }) => ({ name, description, options })) },
         );
-
         logger.info(`Successfully reloaded application (/) commands.`);
       } catch (error) {
         logger.error(error);
@@ -248,11 +242,6 @@ client.once("ready", async () => {
     }
     return parts.join(' ');
   };
-
-  const getCommand = (commandName: string): CommandType | undefined => {
-    return commands.filter((command: CommandType) => command.name === commandName)
-      .pop();
-  }
 
   const getMessageCommand = (commandName: string): CommandMessageType | undefined => {
     return messageCommands.filter((command: CommandMessageType) => command.name === commandName)
@@ -438,16 +427,18 @@ client.once("ready", async () => {
     if (!interaction.isChatInputCommand()) return;
 
     const commandName: string = interaction.commandName;
-    const command: CommandType | undefined = getCommand(commandName);
+    const command = findCommand(commandName, interaction.guildId);
 
     if (command === undefined) {
       return;
     }
 
-    logger.info(`[interactionCommand] ${interaction.user.globalName} used /${commandName}`);
-    logger.command({ type: 'slash', command: buildSlashCommandLine(interaction), userId: interaction.user.id, userName: interaction.user.globalName ?? interaction.user.username, guildId: interaction.guildId });
+    if (command.auditUsage !== false) {
+      logger.info(`[interactionCommand] ${interaction.user.globalName} used /${commandName}`);
+      logger.command({ type: 'slash', command: buildSlashCommandLine(interaction), userId: interaction.user.id, userName: interaction.user.globalName ?? interaction.user.username, guildId: interaction.guildId });
+    }
     try {
-      await (<CommandType>command).class.handle(interaction);
+      await command.class.handle(interaction);
     } catch (error) {
       if (error instanceof DiscordError) {
         logger.error(`${interaction.user.globalName}: ${error.message}`);

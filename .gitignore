@@ -140,3 +140,7 @@ config.json.bak
 config.yml
 
 scripts/
+
+/suggestion/__pycache__/
+/suggestion/*.db*
+/suggestion/*.sqlite*

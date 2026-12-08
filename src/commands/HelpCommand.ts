@@ -20,7 +20,7 @@ export default class HelpCommand extends Command {
             return;
         }
 
-        const commandClass = findClassForCommand(command);
+        const commandClass = findClassForCommand(command, interaction.guildId);
         if (commandClass === null) {
             await interaction.reply({
                 content: 'To view help for a specific command, try `/helps command`',

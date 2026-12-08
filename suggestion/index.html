@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Share a suggestion | NashMesh</title>
+  <link rel="stylesheet" href="/page.css">
+  <script src="/page.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="https://nashme.sh/">
+      <img src="/nashmesh-logo.webp" width="72" height="72" alt="NashMesh home">
+    </a>
+    <nav aria-label="NashMesh">
+      <a href="https://nashme.sh/">[Home]</a>
+      <a href="https://nashme.sh/discord/">[Discord]</a>
+    </nav>
+  </header>
+  <main>
+    <p class="label">NashMesh / Private invite</p>
+    <h1>Share a suggestion</h1>
+    <p id="intro">Start with a rough idea. Our local AI will ask follow-ups, then draft a GitHub issue you can edit.</p>
+    <p id="status" role="status">Checking the invitation…</p>
+    <section id="interview" hidden>
+      <label for="answer" id="prompt">What would you like NashMesh to change?</label>
+      <textarea id="answer" rows="5" maxlength="1000"></textarea>
+      <div class="actions">
+        <button id="next" type="button">Start interview</button>
+        <button id="skip" type="button" hidden>Skip question</button>
+        <button id="finish" type="button" hidden>Draft now</button>
+        <button id="manual" type="button">Write it myself</button>
+      </div>
+      <p class="note">Please leave out passwords, exact home locations, radio IDs, and other private details. Only the draft you approve is sent to GitHub.</p>
+    </section>
+    <section id="review" hidden>
+      <h2>Review your GitHub issue</h2>
+      <label for="subject">Title</label>
+      <input id="subject" maxlength="120">
+      <label for="body">Suggestion</label>
+      <textarea id="body" rows="10" maxlength="8000"></textarea>
+      <p class="note" id="routing-reason" role="status"></p>
+      <label for="destination">Public GitHub repository</label>
+      <select id="destination" aria-describedby="routing-reason">
+        <option value="">Choose a repository</option>
+        <option value="nashmesh/nashmesh.github.io">nashmesh/nashmesh.github.io — public site and docs</option>
+        <option value="nashmesh/CoreScope">nashmesh/CoreScope — analyzer, reach and packet history</option>
+      </select>
+      <label class="consent"><input type="checkbox" id="publish" disabled> <span id="consent-text">Choose a repository before approving public posting.</span></label>
+      <div class="actions">
+        <button id="submit" type="button">Submit to GitHub</button>
+        <button id="back" type="button">Back to interview</button>
+      </div>
+      <p class="note">Submitting closes this invite. The Discord account that requested it can use <code>/suggest status</code> to find the issue.</p>
+    </section>
+    <noscript>JavaScript is required to open the invite.</noscript>
+  </main>
+</body>
+</html>
