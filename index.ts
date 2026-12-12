@@ -10,6 +10,7 @@ import {
   ApplicationCommandOptionType,
   TextChannel,
 } from "discord.js";
+import { createRequire } from "module";
 import { fileURLToPath } from "url";
 import path, { dirname } from "path";
 import protobufjs from "protobufjs";
@@ -56,8 +57,14 @@ const __dirname = dirname(__filename);
 
 // load protobufs
 const root = new protobufjs.Root();
+// Well-known google/protobuf/* imports (e.g. descriptor.proto, pulled in by
+// meshtastic/field_metadata.proto) aren't in the meshtastic repo; use the copies
+// bundled with protobufjs.
+const protobufjsDir = path.dirname(createRequire(import.meta.url).resolve("protobufjs/package.json"));
 root.resolvePath = (origin, target) =>
-  path.join(__dirname, "src/protobufs", target);
+  target.startsWith("google/protobuf/")
+    ? path.join(protobufjsDir, target)
+    : path.join(__dirname, "src/protobufs", target);
 root.loadSync("meshtastic/mqtt.proto");
 const Data = root.lookupType("Data");
 const ServiceEnvelope = root.lookupType("ServiceEnvelope");
